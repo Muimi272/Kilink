@@ -1,0 +1,172 @@
+package club.muimi.kilink.controller;
+
+import club.muimi.kilink.dao.AdminDao;
+import club.muimi.kilink.dao.BlackIpDao;
+import club.muimi.kilink.dao.LinkDao;
+import club.muimi.kilink.dto.AdminProfile;
+import club.muimi.kilink.dto.SimpleRequest;
+import club.muimi.kilink.dto.Result;
+import club.muimi.kilink.entity.Admin;
+import club.muimi.kilink.entity.BlackIp;
+import club.muimi.kilink.entity.Link;
+import club.muimi.kilink.exception.BusinessException;
+import club.muimi.kilink.util.ResponseUtil;
+import com.github.benmanes.caffeine.cache.Cache;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/back")
+public class AdminController {
+
+    private final LinkDao linkDao;
+    private final BlackIpDao blackIpDao;
+    private final AdminDao adminDao;
+    private final BCryptPasswordEncoder bCryptPasswordEncoder;
+    private final Cache<String, String> hotLinkCache;
+
+    public AdminController(LinkDao linkDao, BlackIpDao blackIpDao, AdminDao adminDao, BCryptPasswordEncoder bCryptPasswordEncoder, Cache<String, String> hotLinkCache) {
+        this.linkDao = linkDao;
+        this.blackIpDao = blackIpDao;
+        this.adminDao = adminDao;
+        this.bCryptPasswordEncoder = bCryptPasswordEncoder;
+        this.hotLinkCache = hotLinkCache;
+    }
+
+    @GetMapping("/links")
+    public ResponseEntity<Result<List<Link>>> getLinks() {
+        List<Link> links = linkDao.findAll();
+        return ResponseUtil.ok(links);
+    }
+
+    @GetMapping("/link/{ip}")
+    public ResponseEntity<Result<List<Link>>> getLinkByIp(@PathVariable String ip) {
+        List<Link> links = linkDao.findByCreatorIp(ip);
+        return ResponseUtil.ok(links);
+    }
+
+    @PostMapping("/link/ban")
+    public ResponseEntity<Result<String>> banLink(@RequestBody SimpleRequest<Integer> request) {
+        if (request == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        Integer id = request.getValue();
+        if (id == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        Link link = linkDao.findById(id).orElse(null);
+        if (link != null) {
+            link.setEnabled(false);
+            linkDao.save(link);
+            hotLinkCache.invalidate(link.getShortLink());
+            return ResponseUtil.ok("Link banned successfully");
+        }
+        return ResponseUtil.badRequest(404, "Link not found");
+    }
+
+    @PostMapping("/link/unban")
+    public ResponseEntity<Result<String>> unbanLink(@RequestBody SimpleRequest<Integer> request) {
+        if (request == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        Integer id = request.getValue();
+        if (id == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        Link link = linkDao.findById(id).orElse(null);
+        if (link != null) {
+            link.setEnabled(true);
+            linkDao.save(link);
+            hotLinkCache.invalidate(link.getShortLink());
+            return ResponseUtil.ok("Link unbanned successfully");
+        }
+        return ResponseUtil.badRequest(404, "Link not found");
+    }
+
+    @GetMapping("/ip/black")
+    public ResponseEntity<Result<List<BlackIp>>> getBlackIps() {
+        List<BlackIp> blackIps = blackIpDao.findAll();
+        return ResponseUtil.ok(blackIps);
+    }
+
+    @PostMapping("/ip/ban")
+    public ResponseEntity<Result<String>> banIp(@RequestBody SimpleRequest<String> request) {
+        if (request == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        String ip = request.getValue();
+        if (ip == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        if (blackIpDao.existsByIp(ip)) {
+            return ResponseUtil.badRequest(409, "Ip already banned");
+        }
+        blackIpDao.save(BlackIp.builder().ip(ip).build());
+        return ResponseUtil.ok("IP banned successfully");
+    }
+
+    @PostMapping("/ip/unban")
+    public ResponseEntity<Result<String>> unbanIp(@RequestBody SimpleRequest<String> request) {
+        if (request == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        String ip = request.getValue();
+        if (ip == null) {
+            return ResponseUtil.badRequest(400, "Invalid request");
+        }
+        if (!blackIpDao.existsByIp(ip)) {
+            return ResponseUtil.badRequest(409, "Ip already unbanned");
+        }
+        blackIpDao.deleteByIp(ip);
+        return ResponseUtil.ok("IP unbanned successfully");
+    }
+
+    @PostMapping("/updateProfile")
+    public ResponseEntity<Result<String>> changeAdminProfile(@RequestBody AdminProfile adminProfile, HttpServletRequest request) {
+        if (adminProfile == null || adminProfile.getPassword() == null || adminProfile.getName() == null) {
+            return ResponseUtil.badRequest(400, "Invalid admin profile");
+        }
+        Admin admin = adminDao.findByUsername(adminProfile.getName());
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return ResponseUtil.badRequest(400, "Unauthorized");
+        }
+        String currentUsername = auth.getName();
+        if (admin == null) {
+            return ResponseUtil.badRequest(404, "Admin not found");
+        }
+        if (currentUsername == null || !currentUsername.equals(admin.getUsername())) {
+            return ResponseUtil.badRequest(400, "Unauthorized");
+        }
+        if (!bCryptPasswordEncoder.matches(adminProfile.getPassword(), admin.getHashPassword())) {
+            return ResponseUtil.badRequest(400, "Wrong password");
+        }
+        if (adminProfile.getNewName() != null && !adminProfile.getNewName().isEmpty()) {
+            admin.setUsername(adminProfile.getNewName());
+        }
+        if (adminProfile.getNewPassword() != null && !adminProfile.getNewPassword().isEmpty()) {
+            admin.setHashPassword(bCryptPasswordEncoder.encode(adminProfile.getNewPassword()));
+        }
+        try {
+            adminDao.save(admin);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(409, "Username already exists");
+        }
+        SecurityContextHolder.clearContext();
+
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+
+        return ResponseUtil.badRequest(401, "Admin profile updated successfully");
+    }
+}

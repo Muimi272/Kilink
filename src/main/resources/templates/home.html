@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Kilink</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}" href="/images/logo.svg">
+    <script>
+        (() => { const saved = localStorage.getItem('kilink-theme'); if (saved) document.documentElement.dataset.theme = saved; })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body class="home-page">
+<div class="home-shell">
+    <header class="site-header" aria-label="页面顶部">
+        <a class="brand" th:href="@{/home}" href="/home" aria-label="Kilink 首页">
+            <span class="brand-mark" aria-hidden="true"></span>
+        </a>
+        <button class="icon-button theme-toggle" type="button" data-theme-toggle title="切换深浅色" aria-label="切换深浅色">
+            <span class="theme-icon-light" aria-hidden="true">☼</span>
+            <span class="theme-icon-dark" aria-hidden="true">☾</span>
+        </button>
+    </header>
+
+    <main class="home-main">
+        <section class="home-intro" aria-labelledby="home-title">
+            <p class="eyebrow">SHORT LINK SERVICE</p>
+            <h1 id="home-title">Kilink</h1>
+            <p class="home-subtitle">将冗长地址收束成清晰、易分享的短链接。</p>
+        </section>
+
+        <form id="shorten-form" class="shorten-form" novalidate>
+            <label for="target-url">目标地址</label>
+            <div class="input-command">
+                <input id="target-url" name="target" type="url" inputmode="url" autocomplete="url"
+                       placeholder="https://example.com/very/long/address" maxlength="255" required>
+                <button id="shorten-button" class="primary-button" type="submit">
+                    <span class="button-label">Shorten</span>
+                    <span class="button-spinner" aria-hidden="true"></span>
+                </button>
+            </div>
+            <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <section id="short-result" class="short-result" aria-labelledby="result-title" hidden>
+            <div>
+                <p id="result-title" class="result-label">短链接已生成</p>
+                <a id="short-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+            </div>
+            <div class="result-actions">
+                <button id="copy-link" class="secondary-button" type="button">复制</button>
+                <a id="open-link" class="primary-button compact" href="#" target="_blank" rel="noopener noreferrer">打开</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>Kilink</span>
+        <span aria-hidden="true">·</span>
+        <span>Simple links, quietly served.</span>
+    </footer>
+</div>
+
+<script defer th:src="@{/js/theme.js}" src="/js/theme.js"></script>
+<script defer th:src="@{/js/home.js}" src="/js/home.js"></script>
+</body>
+</html>

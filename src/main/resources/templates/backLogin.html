@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>后台登录 · Kilink</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}" href="/images/logo.svg">
+    <script>
+        (() => { const saved = localStorage.getItem('kilink-theme'); if (saved) document.documentElement.dataset.theme = saved; })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body class="login-page">
+<header class="login-header">
+    <a class="brand" th:href="@{/home}" href="/home" aria-label="返回 Kilink 首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+    </a>
+    <button class="icon-button theme-toggle" type="button" data-theme-toggle title="切换深浅色" aria-label="切换深浅色">
+        <span class="theme-icon-light" aria-hidden="true">☼</span>
+        <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+</header>
+
+<main class="login-main">
+    <section class="login-panel" aria-labelledby="login-title">
+        <div class="login-heading">
+            <p class="eyebrow">ADMIN CONSOLE</p>
+            <h1 id="login-title">后台登录</h1>
+            <p>使用管理员账户继续。</p>
+        </div>
+
+        <div class="alert alert-error" th:if="${param.error}" role="alert">用户名或密码不正确。</div>
+        <div class="alert alert-success" th:if="${param.logout}" role="status">已安全退出。</div>
+
+        <form class="login-form" method="post" th:action="@{/backLogin}" action="/backLogin">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="field-group">
+                <label for="username">用户名</label>
+                <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+            </div>
+            <div class="field-group">
+                <label for="password">密码</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <label class="check-control">
+                <input id="show-password" type="checkbox">
+                <span>显示密码</span>
+            </label>
+            <button class="primary-button login-submit" type="submit">登录</button>
+        </form>
+    </section>
+</main>
+
+<script defer th:src="@{/js/theme.js}" src="/js/theme.js"></script>
+<script defer th:src="@{/js/login.js}" src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title th:text="${status != null ? status + ' · Kilink' : '出错了 · Kilink'}">出错了 · Kilink</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}" href="/images/logo.svg">
+    <script>
+        (() => { const saved = localStorage.getItem('kilink-theme'); if (saved) document.documentElement.dataset.theme = saved; })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body class="error-page">
+<header class="error-header">
+    <a class="brand" th:href="@{/home}" href="/home" aria-label="Kilink 首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+    </a>
+    <button class="icon-button theme-toggle" type="button" data-theme-toggle title="切换深浅色" aria-label="切换深浅色">
+        <span class="theme-icon-light" aria-hidden="true">☼</span>
+        <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+</header>
+<main class="error-main">
+    <p class="error-code" th:text="${status ?: 'ERROR'}">ERROR</p>
+    <h1 th:text="${status == 404 ? '页面不存在' : status == 403 ? '无法访问' : status == 429 ? '请求过于频繁' : '暂时无法完成请求'}">暂时无法完成请求</h1>
+    <p class="error-description" th:text="${message != null and !#strings.isEmpty(message) ? message : '请求没有按预期完成，请稍后再试。'}">请求没有按预期完成，请稍后再试。</p>
+    <div class="error-actions">
+        <button class="secondary-button" type="button" onclick="history.back()">返回上一页</button>
+        <a class="primary-button compact" th:href="@{/home}" href="/home">返回首页</a>
+    </div>
+    <p class="error-path" th:if="${path}" th:text="${path}">/path</p>
+</main>
+<script defer th:src="@{/js/theme.js}" src="/js/theme.js"></script>
+</body>
+</html>
