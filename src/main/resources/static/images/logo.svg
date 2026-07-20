@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">Kilink</title>
+  <style>
+    :root { color: #087f6d; }
+    @media (prefers-color-scheme: dark) { :root { color: #58cdb7; } }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 17v62" stroke-width="12.5"/>
+    <path d="M27.5 49.5 52.5 31.5" stroke-width="10.5"/>
+    <path d="m29 52 41.5 27" stroke-width="11.5"/>
+  </g>
+  <circle cx="71.5" cy="18" r="6.25" fill="currentColor"/>
+</svg>
