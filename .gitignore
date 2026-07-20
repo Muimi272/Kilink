@@ -5,8 +5,6 @@ target/
 !**/src/test/**/target/
 data/*.db
 *.log
-logo.svg
-!**/logo.svg
 
 ### STS ###
 .apt_generated
