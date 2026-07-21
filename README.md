@@ -1,9 +1,7 @@
 <div align="center">
     <h1>Kilink</h1>
-      <img 
-        src="src/main/resources/static/images/logo.svg" 
-        alt="Kilink logo" width="48" height="48"
-      >
+      <img src="src/main/resources/static/images/logo.svg" 
+        alt="Kilink logo" width="48" height="48">
   <p>一个轻量、可自托管的短链接服务。</p>
 
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
