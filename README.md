@@ -1,16 +1,26 @@
 <div align="center">
-  <h1><img src="src/main/resources/static/images/logo.svg" alt="Kilink logo" width="36" height="36" align="middle"> Kilink</h1>
+    <h1>
+      <img 
+        src="src/main/resources/static/images/logo.svg" 
+        alt="Kilink logo" 
+        width="36" 
+        height="36" 
+        style="vertical-align: -5px;"
+      >
+      Kilink
+    </h1>
   <p>一个轻量、可自托管的短链接服务。</p>
 
-  [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
-  [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.0-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-  [![Version](https://img.shields.io/badge/Version-1.2.1-2563eb)](pom.xml)
-  [![License](https://img.shields.io/badge/License-GPLv3-1f6feb)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.0-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Version](https://img.shields.io/badge/Version-1.2.1-2563eb)](pom.xml)
+[![License](https://img.shields.io/badge/License-GPLv3-1f6feb)](LICENSE)
 </div>
 
 ## 简介
 
-Kilink 1.2.1 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务器和小型部署场景提供带有效期的短链接生成、跳转、审计日志与后台管理能力。项目无需独立数据库服务或前端构建工具，克隆后即可通过 Maven Wrapper 运行。
+Kilink 1.2.1 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务器和小型部署场景提供带有效期的短链接生成、跳转、审计日志与后台管理能力。项目无需独立数据库服务或前端构建工具，克隆后即可通过
+Maven Wrapper 运行。
 
 ## 功能
 
@@ -27,16 +37,16 @@ Kilink 1.2.1 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务�
 
 ## 技术栈
 
-| 组件 | 用途 |
-| --- | --- |
-| Java 21 | 运行时与语言版本 |
-| Spring Boot 4.1 | 应用框架 |
-| Spring MVC + Thymeleaf | Web 接口与服务端页面 |
-| Spring Security | 管理员认证和访问控制 |
-| Spring Data JPA | 数据访问 |
-| SQLite | 持久化存储 |
-| Caffeine | 热点短链缓存和请求计数 |
-| Maven Wrapper | 构建与运行 |
+| 组件                   | 用途                   |
+|------------------------|------------------------|
+| Java 21                | 运行时与语言版本       |
+| Spring Boot 4.1        | 应用框架               |
+| Spring MVC + Thymeleaf | Web 接口与服务端页面   |
+| Spring Security        | 管理员认证和访问控制   |
+| Spring Data JPA        | 数据访问               |
+| SQLite                 | 持久化存储             |
+| Caffeine               | 热点短链缓存和请求计数 |
+| Maven Wrapper          | 构建与运行             |
 
 ## 环境要求
 
@@ -101,21 +111,21 @@ Remove-Item Env:KilinkUpdate -ErrorAction SilentlyContinue
 
 默认配置位于 `src/main/resources/application.properties`。所有 Spring Boot 属性都可以通过命令行参数、环境变量或外部配置覆盖。
 
-| 属性或环境变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `KilinkAdminUsername` | `admin` | 管理员初始化用户名 |
-| `KilinkAdminPassword` | `123456` | 管理员初始化密码，公开部署前必须覆盖 |
-| `KilinkUpdate` | `false` | 是否在启动时重建管理员 |
-| `link.length` | `6` | 随机短码长度 |
-| `link.pool` | `0-9A-Za-z` | 生成短码使用的字符池 |
-| `link.max-url-length` | `256` | 目标地址长度限制 |
-| `caffeine.limit-rate` | `5` | 单个 IP 在计数周期内允许的创建次数 |
-| `caffeine.rate-cache-time` | `5` | IP 请求计数有效时间，单位为分钟 |
-| `caffeine.rate-cache-size` | `2000` | IP 请求计数缓存最大条目数 |
-| `caffeine.hot-link-cache-time` | `120` | 热点短链缓存空闲过期时间，单位为分钟 |
-| `caffeine.hot-link-cache-size` | `10000` | 热点短链缓存最大条目数 |
-| `log.visit-log-retention-days` | `30` | 访问日志保留天数 |
-| `log.create-log-retention-days` | `90` | 创建日志保留天数 |
+| 属性或环境变量                  | 默认值      | 说明                                 |
+|---------------------------------|-------------|--------------------------------------|
+| `KilinkAdminUsername`           | `admin`     | 管理员初始化用户名                   |
+| `KilinkAdminPassword`           | `123456`    | 管理员初始化密码，公开部署前必须覆盖 |
+| `KilinkUpdate`                  | `false`     | 是否在启动时重建管理员               |
+| `link.length`                   | `6`         | 随机短码长度                         |
+| `link.pool`                     | `0-9A-Za-z` | 生成短码使用的字符池                 |
+| `link.max-url-length`           | `256`       | 目标地址长度限制                     |
+| `caffeine.limit-rate`           | `5`         | 单个 IP 在计数周期内允许的创建次数   |
+| `caffeine.rate-cache-time`      | `5`         | IP 请求计数有效时间，单位为分钟      |
+| `caffeine.rate-cache-size`      | `2000`      | IP 请求计数缓存最大条目数            |
+| `caffeine.hot-link-cache-time`  | `120`       | 热点短链缓存空闲过期时间，单位为分钟 |
+| `caffeine.hot-link-cache-size`  | `10000`     | 热点短链缓存最大条目数               |
+| `log.visit-log-retention-days`  | `30`        | 访问日志保留天数                     |
+| `log.create-log-retention-days` | `90`        | 创建日志保留天数                     |
 
 修改 `link.length` 后，安全路由只接受新长度的短码。已有数据继续使用前，应确保长度配置与已有短码一致。
 
@@ -153,7 +163,8 @@ curl -X POST http://localhost:8080/new \
   -d '{"value":{"target":"https://example.com/path","expirationDays":30}}'
 ```
 
-成功时 `data` 为生成的短码。地址必须使用 `http` 或 `https`，并通过服务端 URL 校验。`expirationDays` 必须是 `0`–`365` 的整数，其中 `0` 表示永久有效。目标地址已存在时会复用原短码；新的到期时间更晚时，服务会自动续期。
+成功时 `data` 为生成的短码。地址必须使用 `http` 或 `https`，并通过服务端 URL 校验。`expirationDays` 必须是 `0`–`365` 的整数，其中
+`0` 表示永久有效。目标地址已存在时会复用原短码；新的到期时间更晚时，服务会自动续期。
 
 ### 访问短链
 
@@ -167,18 +178,18 @@ GET /{shortCode}
 
 后台接口位于 `/back/**`，要求管理员会话，修改操作同时受 CSRF 保护。推荐通过管理页面使用，不应直接暴露给未受信任的客户端。
 
-| 方法与路径 | 用途 | 请求体或参数 |
-| --- | --- | --- |
-| `GET /back/links` | 获取全部短链 | 无 |
-| `GET /back/link/{ip}` | 按创建 IP 获取短链 | 路径参数 `ip` |
-| `POST /back/link/ban` | 停用短链 | `{"value": linkId}` |
-| `POST /back/link/unban` | 启用短链 | `{"value": linkId}` |
-| `GET /back/ip/black` | 获取 IP 黑名单 | 无 |
-| `POST /back/ip/ban` | 加入 IP 黑名单 | `{"value": "203.0.113.10"}` |
-| `POST /back/ip/unban` | 移出 IP 黑名单 | `{"value": "203.0.113.10"}` |
-| `GET /back/log/visit` | 分页获取访问日志 | `page`、`size` 等 Pageable 参数 |
-| `GET /back/log/create` | 分页获取创建日志 | `page`、`size` 等 Pageable 参数 |
-| `GET /back/log/system` | 分页获取系统日志 | `page`、`size` 等 Pageable 参数 |
+| 方法与路径                 | 用途                 | 请求体或参数                                 |
+|----------------------------|----------------------|----------------------------------------------|
+| `GET /back/links`          | 获取全部短链         | 无                                           |
+| `GET /back/link/{ip}`      | 按创建 IP 获取短链   | 路径参数 `ip`                                |
+| `POST /back/link/ban`      | 停用短链             | `{"value": linkId}`                          |
+| `POST /back/link/unban`    | 启用短链             | `{"value": linkId}`                          |
+| `GET /back/ip/black`       | 获取 IP 黑名单       | 无                                           |
+| `POST /back/ip/ban`        | 加入 IP 黑名单       | `{"value": "203.0.113.10"}`                  |
+| `POST /back/ip/unban`      | 移出 IP 黑名单       | `{"value": "203.0.113.10"}`                  |
+| `GET /back/log/visit`      | 分页获取访问日志     | `page`、`size` 等 Pageable 参数              |
+| `GET /back/log/create`     | 分页获取创建日志     | `page`、`size` 等 Pageable 参数              |
+| `GET /back/log/system`     | 分页获取系统日志     | `page`、`size` 等 Pageable 参数              |
 | `POST /back/updateProfile` | 更新管理员账号和密码 | `name`、`password`、`newName`、`newPassword` |
 
 ## 安全说明
