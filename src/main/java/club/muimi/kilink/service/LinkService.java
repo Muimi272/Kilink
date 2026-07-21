@@ -2,13 +2,17 @@ package club.muimi.kilink.service;
 
 import club.muimi.kilink.dao.LinkDao;
 import club.muimi.kilink.entity.Link;
+import club.muimi.kilink.entity.enums.CreateType;
 import club.muimi.kilink.exception.BusinessException;
-import club.muimi.kilink.util.Logger;
+import club.muimi.kilink.util.CreateLogger;
+import club.muimi.kilink.util.VisitLogger;
 import club.muimi.kilink.util.RandomShortCodeUtil;
 import com.github.benmanes.caffeine.cache.Cache;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 @Service
 public class LinkService {
@@ -17,36 +21,66 @@ public class LinkService {
     private final Cache<String, String> hotLinkCache;
 
     private final LinkDao linkDao;
-    private final Logger logger;
+    private final VisitLogger visitLogger;
+    private final CreateLogger createLogger;
 
     private final RandomShortCodeUtil randomShortCodeUtil;
 
 
     private static final int MAX_RETRY = 5;
 
-    public LinkService(Cache<String, String> hotLinkCache, LinkDao linkDao, Logger logger, RandomShortCodeUtil randomShortCodeUtil) {
+    public LinkService(Cache<String, String> hotLinkCache, LinkDao linkDao, VisitLogger visitLogger, CreateLogger createLogger, RandomShortCodeUtil randomShortCodeUtil) {
         this.hotLinkCache = hotLinkCache;
         this.linkDao = linkDao;
-        this.logger = logger;
+        this.visitLogger = visitLogger;
+        this.createLogger = createLogger;
         this.randomShortCodeUtil = randomShortCodeUtil;
     }
 
-    public String createLink(String targetAddress, String creatorIp) {
+    public String createLink(String targetAddress, String creatorIp, String userAgent, Integer expirationDays) {
         int retryCount = 0;
         while (retryCount < MAX_RETRY) {
+            Link existLink = linkDao.findByTarget(targetAddress);
+            if (existLink != null) {
+                if (existLink.getEnabled() == null || !existLink.getEnabled()) {
+                    createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.FAILURE);
+                    throw new BusinessException(400, "Target have been disabled");
+                }
+                if (expirationDays == 0 && existLink.getExpirationTime().isBefore(LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999999))) {
+                    existLink.setExpirationTime(LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999999));
+                    linkDao.save(existLink);
+                    createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.RENEWAL);
+                    return existLink.getShortLink();
+                } else if (expirationDays == 0) {
+                    createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.REUSE);
+                    return existLink.getShortLink();
+                }
+                if (existLink.getExpirationTime().isBefore(LocalDateTime.now().plusDays(expirationDays))) {
+                    existLink.setExpirationTime(LocalDateTime.now().plusDays(expirationDays));
+                    linkDao.save(existLink);
+                    createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.RENEWAL);
+                } else {
+                    createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.REUSE);
+                }
+                return existLink.getShortLink();
+            }
             String shortLink = randomShortCodeUtil.generate();
             Link link = Link.builder()
                     .shortLink(shortLink)
                     .target(targetAddress)
                     .creatorIp(creatorIp)
+                    .expirationTime(expirationDays == 0 ? LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999999)
+                            : LocalDateTime.now().plusDays(expirationDays))
                     .build();
             try {
                 linkDao.save(link);
+                createLogger.logCreate(link.getShortLink(), link.getTarget(), creatorIp, userAgent, CreateType.CREATE);
                 return link.getShortLink();
             } catch (DataIntegrityViolationException e) {
                 retryCount++;
             }
         }
+        createLogger.logCreate(null, targetAddress, creatorIp, userAgent, CreateType.FAILURE);
         throw new BusinessException(500, "Short link generation failed, please try again");
     }
 
@@ -57,17 +91,21 @@ public class LinkService {
             if (link != null) {
                 if (link.getEnabled() == null || !link.getEnabled()) {
                     hotLinkCache.invalidate(shortLink);
-                    logger.logVisit(shortLink, clientIp, userAgent, false);
+                    visitLogger.logVisit(shortLink, clientIp, userAgent, false);
                     throw new BusinessException(404, "Short links have been disabled");
+                }
+                if (link.getExpirationTime().isBefore(LocalDateTime.now())) {
+                    visitLogger.logVisit(shortLink, clientIp, userAgent, false);
+                    throw new BusinessException(404, "Short link has expired");
                 }
                 target = link.getTarget();
                 hotLinkCache.put(shortLink, target);
             } else {
-                logger.logVisit(shortLink, clientIp, userAgent, false);
+                visitLogger.logVisit(shortLink, clientIp, userAgent, false);
                 return null;
             }
         }
-        logger.logVisit(shortLink, clientIp, userAgent, true);
+        visitLogger.logVisit(shortLink, clientIp, userAgent, true);
         return target;
     }
 

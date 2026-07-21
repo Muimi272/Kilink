@@ -454,6 +454,34 @@ input:focus {
     min-height: 52px;
 }
 
+.expiration-settings {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-height: 44px;
+}
+
+.expiration-days {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.expiration-days input {
+    width: 76px;
+    height: 36px;
+    padding: 0 9px;
+    font-variant-numeric: tabular-nums;
+}
+
+.expiration-days input:disabled {
+    background: var(--surface-subtle);
+    color: var(--text-faint);
+}
+
 .form-message {
     min-height: 22px;
     margin: 0;
@@ -905,7 +933,7 @@ input:focus {
 }
 
 .links-table {
-    min-width: 980px;
+    min-width: 1180px;
 }
 
 .links-table .col-short-code {
@@ -917,6 +945,10 @@ input:focus {
 }
 
 .links-table .col-created-at {
+    width: 190px;
+}
+
+.links-table .col-expiration-time {
     width: 190px;
 }
 
@@ -935,6 +967,19 @@ input:focus {
 
 .blacklist-table .col-ban-time {
     width: 220px;
+}
+
+.logs-table {
+    min-width: 920px;
+}
+
+.logs-table th:first-child,
+.logs-table td:first-child {
+    width: 190px;
+}
+
+.logs-table .target-cell {
+    max-width: 320px;
 }
 
 .data-table th {
@@ -1042,6 +1087,33 @@ input:focus {
     color: var(--danger);
 }
 
+.log-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    min-height: 25px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 670;
+    white-space: nowrap;
+}
+
+.log-type-badge.is-error {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.truncate-cell {
+    overflow: hidden;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .table-state {
     height: 180px !important;
     color: var(--text-muted);
@@ -1063,6 +1135,58 @@ input:focus {
 
 .compact-toolbar {
     align-items: end;
+}
+
+.segmented-control {
+    display: inline-grid;
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 3px;
+}
+
+.segmented-control button {
+    min-height: 34px;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 0 13px;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.segmented-control button:hover {
+    color: var(--text);
+}
+
+.segmented-control button.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    min-height: 54px;
+    border-top: 1px solid var(--border);
+    padding: 7px 14px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.pagination-bar .icon-button {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-color: var(--border);
+}
+
+.pagination-bar strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
 }
 
 .compact-toolbar h2,

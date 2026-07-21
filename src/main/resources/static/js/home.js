@@ -3,6 +3,8 @@
     if (!form) return;
 
     const input = document.querySelector('#target-url');
+    const permanentInput = document.querySelector('#permanent-link');
+    const expirationInput = document.querySelector('#expiration-days');
     const submitButton = document.querySelector('#shorten-button');
     const message = document.querySelector('#form-message');
     const result = document.querySelector('#short-result');
@@ -21,7 +23,14 @@
         submitButton.classList.toggle('is-loading', busy);
         submitButton.setAttribute('aria-busy', String(busy));
         input.disabled = busy;
+        permanentInput.disabled = busy;
+        expirationInput.disabled = busy || permanentInput.checked;
     };
+
+    permanentInput.addEventListener('change', () => {
+        expirationInput.disabled = permanentInput.checked;
+        if (!permanentInput.checked) expirationInput.focus();
+    });
 
     const parseResponse = async (response) => {
         const contentType = response.headers.get('content-type') || '';
@@ -64,6 +73,14 @@
             return;
         }
 
+        const expirationDays = permanentInput.checked ? 0 : Number(expirationInput.value);
+        if (!Number.isInteger(expirationDays) || (!permanentInput.checked && expirationDays < 1) || expirationDays > 365) {
+            result.hidden = true;
+            setMessage('有效期需要是 1 至 365 天的整数。', true);
+            expirationInput.focus();
+            return;
+        }
+
         setBusy(true);
         setMessage('正在生成…');
         result.hidden = true;
@@ -72,7 +89,7 @@
             const response = await fetch('/new', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ value: target })
+                body: JSON.stringify({ value: { target, expirationDays } })
             });
             const payload = await parseResponse(response);
             if (!response.ok || !payload.data) {

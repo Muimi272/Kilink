@@ -31,13 +31,21 @@ public class LinkController {
     }
 
     @PostMapping("/new")
-    public ResponseEntity<Result<String>> createLink(HttpServletRequest request, @RequestBody SimpleRequest<String> targetRequest) {
+    public ResponseEntity<Result<String>> createLink(HttpServletRequest request, @RequestBody SimpleRequest<CreateRequest> targetRequest) {
         if (targetRequest == null) {
             return ResponseUtil.badRequest(400, "Missing Request");
         }
-        String target = targetRequest.getValue();
-        if (target == null || target.trim().isEmpty()) {
+        CreateRequest createRequest = targetRequest.getValue();
+        if (createRequest == null) {
             return ResponseUtil.badRequest(400, "Missing Request");
+        }
+        String target = createRequest.getTarget();
+        Integer expirationDays = createRequest.getExpirationDays();
+        if (target == null || target.trim().isEmpty()) {
+            return ResponseUtil.badRequest(400, "Invalid Request");
+        }
+        if (expirationDays == null || expirationDays < 0 || expirationDays > 365) {
+            return ResponseUtil.badRequest(400, "Invalid Request");
         }
         target = target.trim();
         if (!urlValidator.isValid(target)) {
@@ -47,7 +55,8 @@ public class LinkController {
         if (!ipObject.isSuccess()) {
             return ResponseUtil.badRequest(ipObject.getCode(), ipObject.getMessage());
         }
-        return ResponseUtil.ok(linkService.createLink(target, ipObject.getIp()));
+        String userAgent = RequestUtil.getUserAgent(request);
+        return ResponseUtil.ok(linkService.createLink(target, ipObject.getIp(), userAgent, expirationDays));
     }
 
     @GetMapping("/{shortCode}")

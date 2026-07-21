@@ -4,20 +4,23 @@
 
   [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
   [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.0-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+  [![Version](https://img.shields.io/badge/Version-1.2.0-2563eb)](pom.xml)
   [![License](https://img.shields.io/badge/License-GPLv3-1f6feb)](LICENSE)
 </div>
 
 ## 简介
 
-Kilink 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务器和小型部署场景提供短链接生成、跳转与后台管理能力。项目无需独立数据库服务或前端构建工具，克隆后即可通过 Maven Wrapper 运行。
+Kilink 1.2.0 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务器和小型部署场景提供带有效期的短链接生成、跳转、审计日志与后台管理能力。项目无需独立数据库服务或前端构建工具，克隆后即可通过 Maven Wrapper 运行。
 
 ## 功能
 
-- 生成固定长度的随机短码，并将其重定向到 HTTP/HTTPS 目标地址。
+- 生成固定长度的随机短码，支持永久有效或设置 1–365 天有效期。
+- 对相同目标地址复用已有短码，并按请求延长有效期。
 - 转发访问短链时携带的查询参数。
 - 使用 Caffeine 缓存热点短链和 IP 请求计数。
 - 按 IP 进行基础频率限制，并支持后台黑名单管理。
-- 记录访问结果、来源 IP 和 User-Agent，定期清理过期访问日志。
+- 分页记录短链访问、创建/复用/续期及后台管理操作。
+- 定期清理过期短链、访问日志和创建日志，并同步失效缓存。
 - 在后台启用或停用短链，并在状态变更后立即失效对应缓存。
 - 使用 Spring Security 提供管理员登录、会话和 CSRF 防护。
 - 提供响应式管理界面、深浅主题和本地托管字体。
@@ -53,14 +56,14 @@ cd Kilink
 
 ### 2. 初始化管理员
 
-管理员初始化是显式操作。首次运行前应设置自己的账号和强密码，并只在需要创建或重置管理员时启用 `KILINK_UPDATE`。
+管理员初始化是显式操作。首次运行前应设置自己的账号和强密码，并只在需要创建或重置管理员时启用 `KilinkUpdate`。
 
 Linux / macOS：
 
 ```bash
 export KilinkAdminUsername="your-admin"
 export KilinkAdminPassword="replace-with-a-strong-password"
-export KILINK_UPDATE="true"
+export KilinkUpdate="true"
 ./mvnw spring-boot:run
 ```
 
@@ -69,23 +72,23 @@ Windows PowerShell：
 ```powershell
 $env:KilinkAdminUsername = "your-admin"
 $env:KilinkAdminPassword = "replace-with-a-strong-password"
-$env:KILINK_UPDATE = "true"
+$env:KilinkUpdate = "true"
 .\mvnw.cmd spring-boot:run
 ```
 
-初始化成功后停止应用，并移除 `KILINK_UPDATE` 或将其设置为 `false`。之后正常启动：
+初始化成功后停止应用，并移除 `KilinkUpdate` 或将其设置为 `false`。之后正常启动：
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
 ```powershell
-Remove-Item Env:KILINK_UPDATE -ErrorAction SilentlyContinue
+Remove-Item Env:KilinkUpdate -ErrorAction SilentlyContinue
 .\mvnw.cmd spring-boot:run
 ```
 
 > [!WARNING]
-> `KILINK_UPDATE=true` 会删除现有管理员并根据当前环境变量重新创建账号。不要在日常运行或生产部署中长期启用它，也不要使用默认账号密码公开部署。
+> `KilinkUpdate=true` 会删除现有管理员并根据当前环境变量重新创建账号。不要在日常运行或生产部署中长期启用它，也不要使用默认账号密码公开部署。
 
 ### 3. 访问服务
 
@@ -102,7 +105,7 @@ Remove-Item Env:KILINK_UPDATE -ErrorAction SilentlyContinue
 | --- | --- | --- |
 | `KilinkAdminUsername` | `admin` | 管理员初始化用户名 |
 | `KilinkAdminPassword` | `123456` | 管理员初始化密码，公开部署前必须覆盖 |
-| `KILINK_UPDATE` | `false` | 是否在启动时重建管理员 |
+| `KilinkUpdate` | `false` | 是否在启动时重建管理员 |
 | `link.length` | `6` | 随机短码长度 |
 | `link.pool` | `0-9A-Za-z` | 生成短码使用的字符池 |
 | `link.max-url-length` | `256` | 目标地址长度限制 |
@@ -111,6 +114,8 @@ Remove-Item Env:KILINK_UPDATE -ErrorAction SilentlyContinue
 | `caffeine.rate-cache-size` | `2000` | IP 请求计数缓存最大条目数 |
 | `caffeine.hot-link-cache-time` | `120` | 热点短链缓存空闲过期时间，单位为分钟 |
 | `caffeine.hot-link-cache-size` | `10000` | 热点短链缓存最大条目数 |
+| `log.visit-log-retention-days` | `30` | 访问日志保留天数 |
+| `log.create-log-retention-days` | `90` | 创建日志保留天数 |
 
 修改 `link.length` 后，安全路由只接受新长度的短码。已有数据继续使用前，应确保长度配置与已有短码一致。
 
@@ -133,7 +138,10 @@ POST /new
 Content-Type: application/json
 
 {
-  "value": "https://example.com/path"
+  "value": {
+    "target": "https://example.com/path",
+    "expirationDays": 30
+  }
 }
 ```
 
@@ -142,10 +150,10 @@ Content-Type: application/json
 ```bash
 curl -X POST http://localhost:8080/new \
   -H "Content-Type: application/json" \
-  -d '{"value":"https://example.com/path"}'
+  -d '{"value":{"target":"https://example.com/path","expirationDays":30}}'
 ```
 
-成功时 `data` 为生成的短码。地址必须使用 `http` 或 `https`，并通过服务端 URL 校验。
+成功时 `data` 为生成的短码。地址必须使用 `http` 或 `https`，并通过服务端 URL 校验。`expirationDays` 必须是 `0`–`365` 的整数，其中 `0` 表示永久有效。目标地址已存在时会复用原短码；新的到期时间更晚时，服务会自动续期。
 
 ### 访问短链
 
@@ -153,16 +161,30 @@ curl -X POST http://localhost:8080/new \
 GET /{shortCode}
 ```
 
-有效短码返回 `302 Found`。请求中附加的查询参数会合并到目标地址；无效、已停用或不存在的短码返回 `404`。
+有效短码返回 `302 Found`。请求中附加的查询参数会合并到目标地址；无效、已停用、已过期或不存在的短码返回 `404`。
 
 ### 后台接口
 
 后台接口位于 `/back/**`，要求管理员会话，修改操作同时受 CSRF 保护。推荐通过管理页面使用，不应直接暴露给未受信任的客户端。
 
+| 方法与路径 | 用途 | 请求体或参数 |
+| --- | --- | --- |
+| `GET /back/links` | 获取全部短链 | 无 |
+| `GET /back/link/{ip}` | 按创建 IP 获取短链 | 路径参数 `ip` |
+| `POST /back/link/ban` | 停用短链 | `{"value": linkId}` |
+| `POST /back/link/unban` | 启用短链 | `{"value": linkId}` |
+| `GET /back/ip/black` | 获取 IP 黑名单 | 无 |
+| `POST /back/ip/ban` | 加入 IP 黑名单 | `{"value": "203.0.113.10"}` |
+| `POST /back/ip/unban` | 移出 IP 黑名单 | `{"value": "203.0.113.10"}` |
+| `GET /back/log/visit` | 分页获取访问日志 | `page`、`size` 等 Pageable 参数 |
+| `GET /back/log/create` | 分页获取创建日志 | `page`、`size` 等 Pageable 参数 |
+| `GET /back/log/system` | 分页获取系统日志 | `page`、`size` 等 Pageable 参数 |
+| `POST /back/updateProfile` | 更新管理员账号和密码 | `name`、`password`、`newName`、`newPassword` |
+
 ## 安全说明
 
 - 首次部署时必须覆盖默认管理员账号和密码。
-- `KILINK_UPDATE` 仅用于管理员初始化或显式重置。
+- `KilinkUpdate` 仅用于管理员初始化或显式重置。
 - IP 限流和黑名单属于基础防刷措施，不应视为对主动攻击的完整防护。
 - 应用会读取常见代理转发头。部署在反向代理后时，应由代理覆盖这些请求头，并阻止客户端绕过代理直接访问应用。
 - 目标 URL 由用户提供。访问短链前仍应将目标地址视为不受信任内容。
@@ -173,7 +195,6 @@ GET /{shortCode}
 ```text
 .
 ├── .mvn/                         Maven Wrapper 配置
-├── data/                         持久化目录占位
 ├── src/
 │   ├── main/
 │   │   ├── java/                 控制器、服务、数据访问与安全配置

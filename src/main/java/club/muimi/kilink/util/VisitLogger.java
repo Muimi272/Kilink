@@ -6,11 +6,11 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 @Component
-public class Logger {
+public class VisitLogger {
 
     VisitLogDao visitLogDao;
 
-    public Logger(VisitLogDao visitLogDao) {
+    public VisitLogger(VisitLogDao visitLogDao) {
         this.visitLogDao = visitLogDao;
     }
 

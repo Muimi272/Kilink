@@ -6,7 +6,14 @@
         view: 'links',
         links: [],
         blacklist: [],
-        loading: { links: false, blacklist: false }
+        logType: 'visit',
+        logs: {
+            visit: { content: [], number: 0, totalPages: 0, totalElements: 0 },
+            create: { content: [], number: 0, totalPages: 0, totalElements: 0 },
+            system: { content: [], number: 0, totalPages: 0, totalElements: 0 }
+        },
+        logError: '',
+        loading: { links: false, blacklist: false, logs: false }
     };
 
     const elements = {
@@ -19,6 +26,13 @@
         blacklistCount: document.querySelector('#blacklist-count'),
         blacklistForm: document.querySelector('#blacklist-form'),
         blacklistIp: document.querySelector('#blacklist-ip'),
+        logHead: document.querySelector('#log-table-head'),
+        logBody: document.querySelector('#log-table-body'),
+        logCount: document.querySelector('#log-count'),
+        logPageNumber: document.querySelector('#log-page-number'),
+        logPageTotal: document.querySelector('#log-page-total'),
+        logPagePrev: document.querySelector('#log-page-prev'),
+        logPageNext: document.querySelector('#log-page-next'),
         accountForm: document.querySelector('#account-form'),
         toastRegion: document.querySelector('#toast-region'),
         sidebarOpen: document.querySelector('#sidebar-open'),
@@ -28,7 +42,7 @@
 
     const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
-    const viewTitles = { links: '短链管理', blacklist: 'IP 黑名单', account: '账户设置' };
+    const viewTitles = { links: '短链管理', blacklist: 'IP 黑名单', logs: '运行日志', account: '账户设置' };
 
     class ApiError extends Error {
         constructor(status, message, payload) {
@@ -89,6 +103,13 @@
         }).format(date).replaceAll('/', '-');
     };
 
+    const formatExpiration = (value) => {
+        if (!value) return '—';
+        const date = new Date(value);
+        if (!Number.isNaN(date.getTime()) && date.getFullYear() >= 9999) return '永久';
+        return formatDate(value);
+    };
+
     const makeCell = (text, className = '') => {
         const cell = document.createElement('td');
         cell.textContent = text;
@@ -114,9 +135,28 @@
         }
     };
 
+    const makeTargetCell = (value) => {
+        const cell = document.createElement('td');
+        cell.className = 'target-cell';
+        const targetUrl = safeHttpUrl(value);
+        if (!targetUrl) {
+            cell.textContent = value || '—';
+            return cell;
+        }
+        const link = document.createElement('a');
+        link.className = 'target-link';
+        link.href = targetUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = value;
+        link.textContent = value;
+        cell.append(link);
+        return cell;
+    };
+
     const renderLinks = () => {
         if (state.loading.links) {
-            setTableState(elements.linkBody, 6, '正在加载短链…');
+            setTableState(elements.linkBody, 7, '正在加载短链…');
             return;
         }
 
@@ -130,7 +170,7 @@
         elements.linkBody.replaceChildren();
 
         if (!filtered.length) {
-            setTableState(elements.linkBody, 6, query ? '没有符合查询条件的短链。' : '还没有短链记录。');
+            setTableState(elements.linkBody, 7, query ? '没有符合查询条件的短链。' : '还没有短链记录。');
             return;
         }
 
@@ -146,26 +186,13 @@
             codeLink.textContent = link.shortLink || '—';
             codeCell.append(codeLink);
 
-            const targetCell = document.createElement('td');
-            targetCell.className = 'target-cell';
-            const targetUrl = safeHttpUrl(link.target);
-            if (targetUrl) {
-                const targetLink = document.createElement('a');
-                targetLink.className = 'target-link';
-                targetLink.href = targetUrl;
-                targetLink.target = '_blank';
-                targetLink.rel = 'noopener noreferrer';
-                targetLink.title = link.target;
-                targetLink.textContent = link.target;
-                targetCell.append(targetLink);
-            } else {
-                targetCell.textContent = link.target || '—';
-            }
+            const targetCell = makeTargetCell(link.target);
 
             const statusCell = document.createElement('td');
             const status = document.createElement('span');
-            status.className = `status-badge${link.enabled ? '' : ' is-disabled'}`;
-            status.textContent = link.enabled ? '可用' : '已停用';
+            const expired = link.expirationTime && new Date(link.expirationTime).getTime() < Date.now();
+            status.className = `status-badge${link.enabled && !expired ? '' : ' is-disabled'}`;
+            status.textContent = expired ? '已过期' : link.enabled ? '可用' : '已停用';
             statusCell.append(status);
 
             const actionCell = document.createElement('td');
@@ -183,6 +210,7 @@
                 targetCell,
                 makeCell(link.creatorIp || '—', 'mono-cell'),
                 makeCell(formatDate(link.createdAt), 'date-cell'),
+                makeCell(formatExpiration(link.expirationTime), 'date-cell'),
                 statusCell,
                 actionCell
             );
@@ -223,6 +251,91 @@
         });
     };
 
+    const logColumns = {
+        visit: ['访问时间', '短码', '访问 IP', '结果', 'User-Agent'],
+        create: ['创建时间', '短码', '目标地址', '创建 IP', '类型', 'User-Agent'],
+        system: ['记录时间', '操作', '消息']
+    };
+    const createTypeLabels = { CREATE: '新建', REUSE: '复用', RENEWAL: '续期', FAILURE: '失败' };
+    const operationTypeLabels = { BAN: '封禁', UNBAN: '解封', UPDATE: '更新', CLEAN: '清理' };
+
+    const makeLogTypeCell = (text, isError = false) => {
+        const cell = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = `log-type-badge${isError ? ' is-error' : ''}`;
+        badge.textContent = text;
+        cell.append(badge);
+        return cell;
+    };
+
+    const makeTruncatedCell = (value) => {
+        const cell = makeCell(value || '—', 'truncate-cell');
+        cell.title = value || '';
+        return cell;
+    };
+
+    const renderLogs = () => {
+        const type = state.logType;
+        const columns = logColumns[type];
+        const page = state.logs[type];
+
+        const headerRow = document.createElement('tr');
+        columns.forEach((label) => {
+            const header = document.createElement('th');
+            header.textContent = label;
+            headerRow.append(header);
+        });
+        elements.logHead.replaceChildren(headerRow);
+        elements.logCount.textContent = String(page.totalElements || 0);
+        elements.logPageNumber.textContent = String((page.number || 0) + 1);
+        elements.logPageTotal.textContent = String(Math.max(page.totalPages || 0, 1));
+        elements.logPagePrev.disabled = state.loading.logs || !page.number;
+        elements.logPageNext.disabled = state.loading.logs || !page.totalPages || page.number >= page.totalPages - 1;
+
+        if (state.loading.logs) {
+            setTableState(elements.logBody, columns.length, '正在加载日志…');
+            return;
+        }
+        if (state.logError) {
+            setTableState(elements.logBody, columns.length, state.logError);
+            return;
+        }
+        elements.logBody.replaceChildren();
+        if (!page.content.length) {
+            setTableState(elements.logBody, columns.length, '当前没有日志记录。');
+            return;
+        }
+
+        page.content.forEach((item) => {
+            const row = document.createElement('tr');
+            if (type === 'visit') {
+                row.append(
+                    makeCell(formatDate(item.visitTime), 'date-cell'),
+                    makeCell(item.shortLink || '—', 'mono-cell'),
+                    makeCell(item.visitorIp || '—', 'mono-cell'),
+                    makeLogTypeCell(item.success ? '成功' : '失败', !item.success),
+                    makeTruncatedCell(item.userAgent)
+                );
+            } else if (type === 'create') {
+                row.append(
+                    makeCell(formatDate(item.createTime), 'date-cell'),
+                    makeCell(item.shortLink || '—', 'mono-cell'),
+                    makeTargetCell(item.target),
+                    makeCell(item.creatorIp || '—', 'mono-cell'),
+                    makeLogTypeCell(createTypeLabels[item.createType] || item.createType || '—', item.createType === 'FAILURE'),
+                    makeTruncatedCell(item.userAgent)
+                );
+            } else {
+                row.append(
+                    makeCell(formatDate(item.timestamp), 'date-cell'),
+                    makeLogTypeCell(operationTypeLabels[item.operationType] || item.operationType || '—'),
+                    makeTruncatedCell(item.message)
+                );
+            }
+            elements.logBody.append(row);
+        });
+    };
+
     const loadLinks = async (notify = false) => {
         state.loading.links = true;
         renderLinks();
@@ -232,7 +345,7 @@
             if (notify) showToast('短链列表已刷新。');
         } catch (error) {
             state.links = [];
-            setTableState(elements.linkBody, 6, errorMessage(error));
+            setTableState(elements.linkBody, 7, errorMessage(error));
             showToast(errorMessage(error), 'error');
             return;
         } finally {
@@ -259,6 +372,29 @@
         renderBlacklist();
     };
 
+    const loadLogs = async (type = state.logType, pageNumber = 0, notify = false) => {
+        state.loading.logs = true;
+        state.logError = '';
+        if (state.logType === type) renderLogs();
+        try {
+            const data = await request(`/back/log/${type}?page=${pageNumber}&size=15`);
+            state.logs[type] = {
+                content: Array.isArray(data?.content) ? data.content : [],
+                number: Number(data?.number) || 0,
+                totalPages: Number(data?.totalPages) || 0,
+                totalElements: Number(data?.totalElements) || 0
+            };
+            if (notify) showToast('日志已刷新。');
+        } catch (error) {
+            state.logs[type] = { content: [], number: pageNumber, totalPages: 0, totalElements: 0 };
+            state.logError = errorMessage(error);
+            showToast(state.logError, 'error');
+        } finally {
+            state.loading.logs = false;
+            if (state.logType === type) renderLogs();
+        }
+    };
+
     const setView = (name) => {
         if (!viewTitles[name]) return;
         state.view = name;
@@ -276,10 +412,36 @@
         shell.classList.remove('is-mobile-open');
         elements.sidebarOpen.setAttribute('aria-expanded', 'false');
         if (name === 'blacklist' && !state.blacklist.length) loadBlacklist();
+        if (name === 'logs' && !state.logs[state.logType].content.length) loadLogs();
     };
 
     document.querySelectorAll('[data-view-target]').forEach((button) => {
         button.addEventListener('click', () => setView(button.dataset.viewTarget));
+    });
+
+    document.querySelectorAll('[data-log-target]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const type = button.dataset.logTarget;
+            if (!logColumns[type] || type === state.logType) return;
+            state.logType = type;
+            state.logError = '';
+            document.querySelectorAll('[data-log-target]').forEach((tab) => {
+                const active = tab.dataset.logTarget === type;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', String(active));
+            });
+            renderLogs();
+            loadLogs(type, state.logs[type].number || 0);
+        });
+    });
+
+    elements.logPagePrev.addEventListener('click', () => {
+        const page = state.logs[state.logType];
+        if (page.number > 0) loadLogs(state.logType, page.number - 1);
+    });
+    elements.logPageNext.addEventListener('click', () => {
+        const page = state.logs[state.logType];
+        if (page.number < page.totalPages - 1) loadLogs(state.logType, page.number + 1);
     });
 
     elements.linkSearch.addEventListener('input', renderLinks);
@@ -364,8 +526,8 @@
             newName: document.querySelector('#new-name').value.trim(),
             newPassword: document.querySelector('#new-password').value
         };
-        if (!payload.newName && !payload.newPassword) {
-            showToast('请填写新的用户名或密码。', 'error');
+        if (!payload.newName || !payload.newPassword) {
+            showToast('请填写新用户名和新密码。', 'error');
             return;
         }
         if (payload.newPassword && payload.newPassword.length < 6) {
@@ -395,6 +557,7 @@
         try {
             if (state.view === 'links') await loadLinks(true);
             if (state.view === 'blacklist') await loadBlacklist(true);
+            if (state.view === 'logs') await loadLogs(state.logType, state.logs[state.logType].number, true);
             if (state.view === 'account') showToast('账户表单已是最新状态。');
         } finally {
             elements.refresh.disabled = false;

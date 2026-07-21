@@ -20,12 +20,15 @@ public class Link {
     @Column(nullable = false, unique = true)
     private String shortLink;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String target;
 
     @Column(nullable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    @Column(nullable = false)
+    private LocalDateTime expirationTime;
 
     @Column(nullable = false)
     @Builder.Default

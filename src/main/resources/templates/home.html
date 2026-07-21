@@ -40,6 +40,17 @@
                     <span class="button-spinner" aria-hidden="true"></span>
                 </button>
             </div>
+            <div class="expiration-settings">
+                <label class="check-control">
+                    <input id="permanent-link" type="checkbox" checked>
+                    <span>永久有效</span>
+                </label>
+                <label class="expiration-days" for="expiration-days">
+                    <span>有效期</span>
+                    <input id="expiration-days" type="number" inputmode="numeric" min="1" max="365" value="30" disabled>
+                    <span>天</span>
+                </label>
+            </div>
             <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
 
@@ -58,7 +69,7 @@
     <footer class="site-footer">
         <span>Kilink</span>
         <span aria-hidden="true">·</span>
-        <span>Simple links, quietly served.</span>
+        <span>v1.2.0</span>
     </footer>
 </div>
 

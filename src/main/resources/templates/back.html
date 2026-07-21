@@ -32,6 +32,10 @@
                 <span class="nav-icon" aria-hidden="true">⊘</span>
                 <span class="sidebar-label">IP 黑名单</span>
             </button>
+            <button class="nav-item" type="button" data-view-target="logs" title="运行日志">
+                <span class="nav-icon" aria-hidden="true">≡</span>
+                <span class="sidebar-label">运行日志</span>
+            </button>
             <button class="nav-item" type="button" data-view-target="account" title="账户设置">
                 <span class="nav-icon" aria-hidden="true">○</span>
                 <span class="sidebar-label">账户设置</span>
@@ -55,7 +59,7 @@
             <div class="header-leading">
                 <button id="sidebar-open" class="icon-button mobile-menu-button" type="button" title="打开导航" aria-label="打开导航" aria-expanded="false">☰</button>
                 <div>
-                    <p class="dashboard-kicker">ADMIN CONSOLE</p>
+                    <p class="dashboard-kicker">ADMIN CONSOLE · v1.2.0</p>
                     <h1 id="view-title">短链管理</h1>
                 </div>
             </div>
@@ -86,6 +90,7 @@
                                 <col class="col-target">
                                 <col class="col-creator-ip">
                                 <col class="col-created-at">
+                                <col class="col-expiration-time">
                                 <col class="col-status">
                                 <col class="col-actions">
                             </colgroup>
@@ -95,12 +100,13 @@
                                 <th>目标地址</th>
                                 <th>创建 IP</th>
                                 <th>创建时间</th>
+                                <th>到期时间</th>
                                 <th>状态</th>
                                 <th class="cell-actions">操作</th>
                             </tr>
                             </thead>
                             <tbody id="link-table-body">
-                            <tr><td colspan="6" class="table-state">正在加载短链…</td></tr>
+                            <tr><td colspan="7" class="table-state">正在加载短链…</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -145,6 +151,32 @@
                 </div>
             </section>
 
+            <section id="view-logs" class="dashboard-view" data-view="logs" aria-labelledby="view-title" hidden>
+                <div class="section-toolbar log-toolbar">
+                    <div class="segmented-control" role="tablist" aria-label="日志类型">
+                        <button class="is-active" type="button" role="tab" data-log-target="visit" aria-selected="true">访问日志</button>
+                        <button type="button" role="tab" data-log-target="create" aria-selected="false">创建日志</button>
+                        <button type="button" role="tab" data-log-target="system" aria-selected="false">系统日志</button>
+                    </div>
+                    <div class="toolbar-meta"><span id="log-count">0</span> 条记录</div>
+                </div>
+                <div class="data-surface">
+                    <div class="table-scroll">
+                        <table class="data-table logs-table">
+                            <thead id="log-table-head"></thead>
+                            <tbody id="log-table-body">
+                            <tr><td colspan="6" class="table-state">正在加载日志…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-bar">
+                        <button id="log-page-prev" class="icon-button" type="button" title="上一页" aria-label="上一页">‹</button>
+                        <span>第 <strong id="log-page-number">1</strong> / <strong id="log-page-total">1</strong> 页</span>
+                        <button id="log-page-next" class="icon-button" type="button" title="下一页" aria-label="下一页">›</button>
+                    </div>
+                </div>
+            </section>
+
             <section id="view-account" class="dashboard-view" data-view="account" aria-labelledby="view-title" hidden>
                 <div class="settings-layout">
                     <div class="settings-heading">
@@ -163,11 +195,11 @@
                         <div class="form-divider"></div>
                         <div class="field-group">
                             <label for="new-name">新用户名</label>
-                            <input id="new-name" type="text" autocomplete="off" placeholder="留空则不修改">
+                            <input id="new-name" type="text" autocomplete="off" required>
                         </div>
                         <div class="field-group">
                             <label for="new-password">新密码</label>
-                            <input id="new-password" type="password" autocomplete="new-password" minlength="6" placeholder="留空则不修改">
+                            <input id="new-password" type="password" autocomplete="new-password" minlength="6" required>
                         </div>
                         <label class="check-control">
                             <input id="show-account-passwords" type="checkbox">
