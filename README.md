@@ -1,16 +1,16 @@
 <div align="center">
-  <h1>Kilink</h1>
+  <h1><img src="src/main/resources/static/images/logo.svg" alt="Kilink logo" width="36" height="36" align="middle"> Kilink</h1>
   <p>一个轻量、可自托管的短链接服务。</p>
 
   [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
   [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.0-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-  [![Version](https://img.shields.io/badge/Version-1.2.0-2563eb)](pom.xml)
+  [![Version](https://img.shields.io/badge/Version-1.2.1-2563eb)](pom.xml)
   [![License](https://img.shields.io/badge/License-GPLv3-1f6feb)](LICENSE)
 </div>
 
 ## 简介
 
-Kilink 1.2.0 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务器和小型部署场景提供带有效期的短链接生成、跳转、审计日志与后台管理能力。项目无需独立数据库服务或前端构建工具，克隆后即可通过 Maven Wrapper 运行。
+Kilink 1.2.1 使用 Spring Boot、SQLite 和 Thymeleaf 构建，为个人服务器和小型部署场景提供带有效期的短链接生成、跳转、审计日志与后台管理能力。项目无需独立数据库服务或前端构建工具，克隆后即可通过 Maven Wrapper 运行。
 
 ## 功能
 

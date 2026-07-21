@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 public class LinkService {
 
     @Qualifier("hotLinkCache")
-    private final Cache<String, String> hotLinkCache;
+    private final Cache<String, Link> hotLinkCache;
 
     private final LinkDao linkDao;
     private final VisitLogger visitLogger;
@@ -29,7 +29,7 @@ public class LinkService {
 
     private static final int MAX_RETRY = 5;
 
-    public LinkService(Cache<String, String> hotLinkCache, LinkDao linkDao, VisitLogger visitLogger, CreateLogger createLogger, RandomShortCodeUtil randomShortCodeUtil) {
+    public LinkService(Cache<String, Link> hotLinkCache, LinkDao linkDao, VisitLogger visitLogger, CreateLogger createLogger, RandomShortCodeUtil randomShortCodeUtil) {
         this.hotLinkCache = hotLinkCache;
         this.linkDao = linkDao;
         this.visitLogger = visitLogger;
@@ -62,6 +62,7 @@ public class LinkService {
                 } else {
                     createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.REUSE);
                 }
+                hotLinkCache.invalidate(existLink.getShortLink());
                 return existLink.getShortLink();
             }
             String shortLink = randomShortCodeUtil.generate();
@@ -85,29 +86,36 @@ public class LinkService {
     }
 
     public String getTarget(String shortLink, String clientIp, String userAgent) {
-        String target = hotLinkCache.getIfPresent(shortLink);
-        if (target == null) {
-            Link link = linkDao.findByShortLink(shortLink);
-            if (link != null) {
-                if (link.getEnabled() == null || !link.getEnabled()) {
-                    hotLinkCache.invalidate(shortLink);
-                    visitLogger.logVisit(shortLink, clientIp, userAgent, false);
-                    throw new BusinessException(404, "Short links have been disabled");
-                }
-                if (link.getExpirationTime().isBefore(LocalDateTime.now())) {
-                    visitLogger.logVisit(shortLink, clientIp, userAgent, false);
-                    throw new BusinessException(404, "Short link has expired");
-                }
-                target = link.getTarget();
-                hotLinkCache.put(shortLink, target);
+        Link hotLink = hotLinkCache.getIfPresent(shortLink);
+        if (hotLink != null) {
+            if (hotLink.getEnabled() == null || !hotLink.getEnabled()) {
+                hotLinkCache.invalidate(shortLink);
+            } else if (hotLink.getExpirationTime().isBefore(LocalDateTime.now())) {
+                hotLinkCache.invalidate(shortLink);
             } else {
-                visitLogger.logVisit(shortLink, clientIp, userAgent, false);
-                return null;
+                String target = hotLink.getTarget();
+                visitLogger.logVisit(shortLink, clientIp, userAgent, true);
+                return target;
             }
         }
-        visitLogger.logVisit(shortLink, clientIp, userAgent, true);
-        return target;
+        Link link = linkDao.findByShortLink(shortLink);
+        if (link != null) {
+            if (link.getEnabled() == null || !link.getEnabled()) {
+                hotLinkCache.invalidate(shortLink);
+                visitLogger.logVisit(shortLink, clientIp, userAgent, false);
+                throw new BusinessException(404, "Short links have been disabled");
+            }
+            if (link.getExpirationTime().isBefore(LocalDateTime.now())) {
+                visitLogger.logVisit(shortLink, clientIp, userAgent, false);
+                throw new BusinessException(404, "Short link has expired");
+            }
+            String target = link.getTarget();
+            hotLinkCache.put(shortLink, link);
+            visitLogger.logVisit(shortLink, clientIp, userAgent, true);
+            return target;
+        } else {
+            visitLogger.logVisit(shortLink, clientIp, userAgent, false);
+            return null;
+        }
     }
-
-
 }

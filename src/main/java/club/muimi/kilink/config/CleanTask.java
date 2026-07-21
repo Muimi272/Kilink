@@ -23,14 +23,14 @@ public class CleanTask {
     private final CreateLogDao createLogDao;
     private final SystemLogDao systemLogDao;
     private final LinkDao linkDao;
-    private final Cache<String, String> hotLinkCache;
+    private final Cache<String, Link> hotLinkCache;
     private final LogConfig logConfig;
 
     public CleanTask(VisitLogDao visitLogDao,
                      CreateLogDao createLogDao,
                      SystemLogDao systemLogDao,
                      LinkDao linkDao,
-                     Cache<String, String> hotLinkCache,
+                     Cache<String, Link> hotLinkCache,
                      LogConfig logConfig) {
         this.visitLogDao = visitLogDao;
         this.createLogDao = createLogDao;

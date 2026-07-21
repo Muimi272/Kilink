@@ -32,7 +32,7 @@ public class AdminController {
     private final BlackIpDao blackIpDao;
     private final AdminDao adminDao;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
-    private final Cache<String, String> hotLinkCache;
+    private final Cache<String, Link> hotLinkCache;
     private final VisitLogDao visitLogDao;
     private final CreateLogDao createLogDao;
     private final SystemLogDao systemLogDao;
@@ -41,7 +41,7 @@ public class AdminController {
                            BlackIpDao blackIpDao,
                            AdminDao adminDao,
                            BCryptPasswordEncoder bCryptPasswordEncoder,
-                           Cache<String, String> hotLinkCache,
+                           Cache<String, Link> hotLinkCache,
                            VisitLogDao visitLogDao,
                            CreateLogDao createLogDao,
                            SystemLogDao systemLogDao) {

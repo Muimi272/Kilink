@@ -1,5 +1,6 @@
 package club.muimi.kilink.config;
 
+import club.muimi.kilink.entity.Link;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.context.annotation.Bean;
@@ -26,7 +27,7 @@ public class CaffeineCacheConfig {
     }
 
     @Bean(name = "hotLinkCache")
-    public Cache<String, String> hotLinkCache() {
+    public Cache<String, Link> hotLinkCache() {
         return Caffeine.newBuilder()
                 .expireAfterAccess(caffeineConfig.getHotLinkCacheTime(), TimeUnit.MINUTES)
                 .maximumSize(caffeineConfig.getHotLinkCacheSize())
