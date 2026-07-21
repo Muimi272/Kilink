@@ -3,9 +3,9 @@
       <img 
         src="src/main/resources/static/images/logo.svg" 
         alt="Kilink logo" 
-        width="36" 
-        height="36" 
-        style="vertical-align: -5px;"
+        width="48" 
+        height="48" 
+        style="vertical-align: middle;"
       >
       Kilink
     </h1>
