@@ -52,7 +52,8 @@ public class UrlValidator {
                 }
             }
 
-            if (host.equals("::1") || host.equals("0:0:0:0:0:0:0:1")) {
+            if (host.equals("::1") || host.equals("[::1]") ||
+                    host.equals("0:0:0:0:0:0:0:1") || host.equals("[0:0:0:0:0:0:0:1]")) {
                 return false;
             }
         } catch (URISyntaxException e) {
