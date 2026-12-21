@@ -9,6 +9,7 @@ import club.muimi.kilink.entity.enums.OperationType;
 import club.muimi.kilink.exception.BusinessException;
 import club.muimi.kilink.util.ResponseUtil;
 import com.github.benmanes.caffeine.cache.Cache;
+import com.google.common.hash.BloomFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@SuppressWarnings({"UnstableApiUsage"})
 @RestController
 @RequestMapping("/back")
 public class AdminController {
@@ -36,6 +38,7 @@ public class AdminController {
     private final VisitLogDao visitLogDao;
     private final CreateLogDao createLogDao;
     private final SystemLogDao systemLogDao;
+    private final BloomFilter<String> bloomFilter;
 
     public AdminController(LinkDao linkDao,
                            BlackIpDao blackIpDao,
@@ -44,7 +47,7 @@ public class AdminController {
                            Cache<String, Link> hotLinkCache,
                            VisitLogDao visitLogDao,
                            CreateLogDao createLogDao,
-                           SystemLogDao systemLogDao) {
+                           SystemLogDao systemLogDao, BloomFilter<String> bloomFilter) {
         this.linkDao = linkDao;
         this.blackIpDao = blackIpDao;
         this.adminDao = adminDao;
@@ -53,6 +56,7 @@ public class AdminController {
         this.visitLogDao = visitLogDao;
         this.createLogDao = createLogDao;
         this.systemLogDao = systemLogDao;
+        this.bloomFilter = bloomFilter;
     }
 
     @GetMapping("/links")
@@ -104,6 +108,7 @@ public class AdminController {
             link.setEnabled(true);
             linkDao.save(link);
             hotLinkCache.invalidate(link.getShortLink());
+            bloomFilter.put(link.getShortLink());
             systemLogDao.save(SystemLog.builder()
                     .message("Unbanned link " + link.getShortLink())
                     .operationType(OperationType.UNBAN)

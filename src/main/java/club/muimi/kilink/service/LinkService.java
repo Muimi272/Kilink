@@ -8,12 +8,14 @@ import club.muimi.kilink.util.CreateLogger;
 import club.muimi.kilink.util.VisitLogger;
 import club.muimi.kilink.util.RandomShortCodeUtil;
 import com.github.benmanes.caffeine.cache.Cache;
+import com.google.common.hash.BloomFilter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+@SuppressWarnings("UnstableApiUsage")
 @Service
 public class LinkService {
 
@@ -23,17 +25,23 @@ public class LinkService {
     private final LinkDao linkDao;
     private final VisitLogger visitLogger;
     private final CreateLogger createLogger;
+    private final BloomFilter<String> bloomFilter;
 
     private final RandomShortCodeUtil randomShortCodeUtil;
 
 
     private static final int MAX_RETRY = 5;
 
-    public LinkService(Cache<String, Link> hotLinkCache, LinkDao linkDao, VisitLogger visitLogger, CreateLogger createLogger, RandomShortCodeUtil randomShortCodeUtil) {
+    public LinkService(Cache<String, Link> hotLinkCache,
+                       LinkDao linkDao, VisitLogger visitLogger,
+                       CreateLogger createLogger,
+                       BloomFilter<String> bloomFilter,
+                       RandomShortCodeUtil randomShortCodeUtil) {
         this.hotLinkCache = hotLinkCache;
         this.linkDao = linkDao;
         this.visitLogger = visitLogger;
         this.createLogger = createLogger;
+        this.bloomFilter = bloomFilter;
         this.randomShortCodeUtil = randomShortCodeUtil;
     }
 
@@ -49,6 +57,7 @@ public class LinkService {
                 if (expirationDays == 0 && existLink.getExpirationTime().isBefore(LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999999))) {
                     existLink.setExpirationTime(LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999999));
                     linkDao.save(existLink);
+                    bloomFilter.put(existLink.getShortLink());
                     createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.RENEWAL);
                     return existLink.getShortLink();
                 } else if (expirationDays == 0) {
@@ -58,6 +67,7 @@ public class LinkService {
                 if (existLink.getExpirationTime().isBefore(LocalDateTime.now().plusDays(expirationDays))) {
                     existLink.setExpirationTime(LocalDateTime.now().plusDays(expirationDays));
                     linkDao.save(existLink);
+                    bloomFilter.put(existLink.getShortLink());
                     createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.RENEWAL);
                 } else {
                     createLogger.logCreate(existLink.getShortLink(), existLink.getTarget(), creatorIp, userAgent, CreateType.REUSE);
@@ -75,6 +85,7 @@ public class LinkService {
                     .build();
             try {
                 linkDao.save(link);
+                bloomFilter.put(shortLink);
                 createLogger.logCreate(link.getShortLink(), link.getTarget(), creatorIp, userAgent, CreateType.CREATE);
                 return link.getShortLink();
             } catch (DataIntegrityViolationException e) {
@@ -97,6 +108,10 @@ public class LinkService {
                 visitLogger.logVisit(shortLink, clientIp, userAgent, true);
                 return target;
             }
+        }
+        if (!bloomFilter.mightContain(shortLink)) {
+            visitLogger.logVisit(shortLink, clientIp, userAgent, false);
+            return null;
         }
         Link link = linkDao.findByShortLink(shortLink);
         if (link != null) {

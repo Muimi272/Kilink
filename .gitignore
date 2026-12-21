@@ -5,6 +5,7 @@ target/
 !**/src/test/**/target/
 data/*.db
 *.log
+docs/
 
 ### STS ###
 .apt_generated

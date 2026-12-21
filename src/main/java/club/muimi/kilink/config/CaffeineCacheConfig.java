@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Configuration
 public class CaffeineCacheConfig {
 
-    CaffeineConfig caffeineConfig;
+    private final CaffeineConfig caffeineConfig;
 
     public CaffeineCacheConfig(CaffeineConfig caffeineConfig) {
         this.caffeineConfig = caffeineConfig;

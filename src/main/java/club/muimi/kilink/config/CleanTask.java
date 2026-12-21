@@ -8,7 +8,6 @@ import club.muimi.kilink.entity.Link;
 import club.muimi.kilink.entity.SystemLog;
 import club.muimi.kilink.entity.enums.OperationType;
 import com.github.benmanes.caffeine.cache.Cache;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +15,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
-@Slf4j
 public class CleanTask {
 
     private final VisitLogDao visitLogDao;

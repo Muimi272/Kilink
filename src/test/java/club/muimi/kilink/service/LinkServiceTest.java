@@ -9,6 +9,7 @@ import club.muimi.kilink.util.RandomShortCodeUtil;
 import club.muimi.kilink.util.VisitLogger;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.google.common.hash.BloomFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -42,17 +43,21 @@ class LinkServiceTest {
     private LinkDao linkDao;
     private VisitLogger visitLogger;
     private CreateLogger createLogger;
+    private BloomFilter<String> bloomFilter;
     private RandomShortCodeUtil shortCodeGenerator;
     private LinkService linkService;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setUp() {
         cache = Caffeine.newBuilder().build();
         linkDao = mock(LinkDao.class);
         visitLogger = mock(VisitLogger.class);
         createLogger = mock(CreateLogger.class);
         shortCodeGenerator = mock(RandomShortCodeUtil.class);
-        linkService = new LinkService(cache, linkDao, visitLogger, createLogger, shortCodeGenerator);
+        bloomFilter = mock(BloomFilter.class);
+        when(bloomFilter.mightContain(anyString())).thenReturn(true);
+        linkService = new LinkService(cache, linkDao, visitLogger, createLogger, bloomFilter, shortCodeGenerator);
     }
 
     @Test
@@ -78,6 +83,7 @@ class LinkServiceTest {
         );
         verify(createLogger).logCreate(
                 "abc123", "https://example.com/article", "203.0.113.2", "Test Agent", CreateType.CREATE);
+        verify(bloomFilter).put("abc123");
     }
 
     @Test
@@ -248,7 +254,19 @@ class LinkServiceTest {
         String result = linkService.getTarget("missing", "203.0.113.24", "Browser");
 
         assertNull(result);
+        verify(linkDao).findByShortLink("missing");
         verify(visitLogger).logVisit("missing", "203.0.113.24", "Browser", false);
+    }
+
+    @Test
+    void skipsDatabaseLookupWhenBloomFilterRejectsShortCode() {
+        when(bloomFilter.mightContain("absent")).thenReturn(false);
+
+        String result = linkService.getTarget("absent", "203.0.113.26", "Browser");
+
+        assertNull(result);
+        verifyNoInteractions(linkDao);
+        verify(visitLogger).logVisit("absent", "203.0.113.26", "Browser", false);
     }
 
     @Test
