@@ -68,6 +68,7 @@ Linux / macOS：
 export KilinkAdminUsername="your-admin"
 export KilinkAdminPassword="replace-with-a-strong-password"
 export KilinkUpdate="true"
+export KilinkCookieSecure="true" # 如果使用 HTTPS
 ./mvnw spring-boot:run
 ```
 
@@ -77,6 +78,7 @@ Windows PowerShell：
 $env:KilinkAdminUsername = "your-admin"
 $env:KilinkAdminPassword = "replace-with-a-strong-password"
 $env:KilinkUpdate = "true"
+$env:KilinkCookieSecure = "true" # 如果使用 HTTPS
 .\mvnw.cmd spring-boot:run
 ```
 

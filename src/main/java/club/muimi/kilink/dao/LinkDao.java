@@ -21,9 +21,9 @@ public interface LinkDao extends JpaRepository<Link, Integer> {
 
     List<Link> findByExpirationTimeBefore(LocalDateTime expirationDate);
 
-    @Query("SELECT l.shortLink FROM Link l WHERE l.enabled = true AND l.expirationTime > :now")
-    List<String> findAllShortLinks(@Param("now") LocalDateTime now);
-
     @Transactional
     int deleteByExpirationTimeBefore(LocalDateTime limitDate);
+
+    @Query("SELECT l.shortLink FROM Link l WHERE l.enabled = true AND l.expirationTime > :now")
+    List<String> findAllShortLinks(@Param("now") LocalDateTime now);
 }

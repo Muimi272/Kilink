@@ -34,6 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+@SuppressWarnings("UnstableApiUsage")
 class LinkServiceTest {
 
     private static final LocalDateTime NEVER_EXPIRES =
